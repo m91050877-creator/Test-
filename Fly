@@ -1,0 +1,56 @@
+-- LocalScript
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local hrp = character:WaitForChild("HumanoidRootPart")
+
+local flying = false
+local speed = 50
+local bodyVelocity
+
+local function setFly(state)
+	if state and not flying then
+		flying = true
+
+		bodyVelocity = Instance.new("BodyVelocity")
+		bodyVelocity.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+		bodyVelocity.Parent = hrp
+
+		RunService:BindToRenderStep("Fly", Enum.RenderPriority.Character.Value, function()
+			local move = Vector3.zero
+			local camera = workspace.CurrentCamera
+
+			if UserInputService:IsKeyDown(Enum.KeyCode.W) then
+				move += camera.CFrame.LookVector
+			end
+			if UserInputService:IsKeyDown(Enum.KeyCode.S) then
+				move -= camera.CFrame.LookVector
+			end
+			if UserInputService:IsKeyDown(Enum.KeyCode.A) then
+				move -= camera.CFrame.RightVector
+			end
+			if UserInputService:IsKeyDown(Enum.KeyCode.D) then
+				move += camera.CFrame.RightVector
+			end
+
+			bodyVelocity.Velocity = move.Magnitude > 0 and move.Unit * speed or Vector3.zero
+		end)
+	elseif not state and flying then
+		flying = false
+		RunService:UnbindFromRenderStep("Fly")
+		if bodyVelocity then
+			bodyVelocity:Destroy()
+		end
+	end
+end
+
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed then return end
+
+	if input.KeyCode == Enum.KeyCode.F then
+		setFly(not flying)
+	end
+end)
